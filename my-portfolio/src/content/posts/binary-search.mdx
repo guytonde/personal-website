@@ -1,0 +1,80 @@
+---
+title: The math behind binary search (and why it's rarely implemented correctly)
+date: 2026-01-20
+excerpt: Binary search looks trivial and has a famous off-by-one bug that went undetected in Java's standard library for nine years.
+tags: [Algorithms, Math]
+---
+
+Binary search is the first algorithm most developers learn and one of the most commonly misimplemented in production.
+
+## The idea
+
+Given a sorted array of $n$ elements, find the index of a target value $t$.
+Binary search runs in $O(\log n)$ by halving the search space at each step:
+
+$$
+T(n) = T\!\left(\frac{n}{2}\right) + O(1)
+$$
+
+## The classic bug
+
+The standard midpoint calculation:
+
+```ts
+const mid = (low + high) / 2;
+```
+
+Overflows when `low + high` exceeds $2^{31} - 1 = 2{,}147{,}483{,}647$. It went unnoticed in Java's `Arrays.sort` for nine years. The fix:
+
+```ts
+const mid = low + Math.floor((high - low) / 2);
+```
+
+## Correct implementation
+
+```ts
+function binarySearch(arr: number[], target: number): number {
+  let low  = 0;
+  let high = arr.length - 1;
+
+  while (low <= high) {
+    const mid = low + Math.floor((high - low) / 2);
+
+    if (arr[mid] === target) return mid;
+    if (arr[mid] < target)   low  = mid + 1;
+    else                     high = mid - 1;
+  }
+
+  return -1;
+}
+```
+
+## Why $O(\log n)$ matters
+
+| $n$ | Linear $O(n)$ | Binary $O(\log_2 n)$ |
+|-----|--------------|----------------------|
+| 1,000 | 1,000 ops | 10 ops |
+| 1,000,000 | 1,000,000 ops | 20 ops |
+| 1,000,000,000 | 1,000,000,000 ops | 30 ops |
+
+A billion-element sorted array needs at most **30 comparisons**:
+
+$$
+\log_2(10^9) \approx 29.9
+$$
+
+## Lower and upper bound variants
+
+```ts
+function lowerBound(arr: number[], target: number): number {
+  let low = 0, high = arr.length;
+  while (low < high) {
+    const mid = low + Math.floor((high - low) / 2);
+    if (arr[mid] < target) low = mid + 1;
+    else                   high = mid;
+  }
+  return low;
+}
+```
+
+Change `arr[mid] < target` to `arr[mid] <= target` for upper bound.
