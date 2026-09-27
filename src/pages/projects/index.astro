@@ -1,0 +1,58 @@
+---
+import Base from '../../layouts/Base.astro';
+import { projects } from '../../config/projects';
+import { demos } from '../../config/demos';
+
+const byStatus = ['active', 'prototype', 'maintained', 'archived'] as const;
+const ordered = [...projects].sort(
+  (a, b) => byStatus.indexOf(a.status) - byStatus.indexOf(b.status) || a.name.localeCompare(b.name)
+);
+---
+
+<Base
+  title="Projects"
+  description="Things I have built: an end-to-end encrypted location vault, a homelab dashboard, a browser code execution sandbox."
+>
+  <header class="page-head">
+    <h1>Projects</h1>
+    <p class="lede">
+      Mostly infrastructure, mostly for myself. Each write-up is about the parts that were
+      actually hard, not a list of features.
+    </p>
+  </header>
+
+  <ul class="dated">
+    {
+      ordered.map((project) => (
+        <li>
+          <span class="dated__when aside">{project.year}</span>
+          <a class="row" href={`/projects/${project.slug}`}>
+            <span class="row__title">{project.name}</span>
+            {project.status !== 'active' && <span class="row__meta"><em>{project.status}</em></span>}
+            <span class="row__desc">{project.summary}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <section class="section">
+    <h2 class="label aside">Things to try</h2>
+    <p class="note">
+      These run in your browser. Your code never leaves the page and nothing executes on a
+      server, which is the only way I’d be comfortable offering a box that runs arbitrary code.
+    </p>
+    <ul class="rows mbs-2">
+      {
+        demos.map((demo) => (
+          <li>
+            <a class="row" href={`/projects/demos#${demo.id}`}>
+              <span class="row__title">{demo.title}</span>
+              <span class="row__desc">{demo.blurb}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Base>

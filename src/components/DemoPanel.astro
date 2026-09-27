@@ -1,0 +1,138 @@
+---
+/**
+ * Server-rendered demo panel.
+ *
+ * Everything visible here exists in the HTML: the source, the argument field,
+ * the output pane, the notes. The island in src/client/demos/panel.ts only
+ * enables the Run button. With JavaScript off the listing is still readable
+ * and the page says plainly that it cannot execute — which is a better
+ * no-JS experience than most sites manage with JavaScript on.
+ */
+import type { DemoDefinition } from '../shared/demos';
+import { ISOLATE_FOR_RUNTIME } from '../shared/demos';
+import { PYODIDE_BASE_URL } from '../config/demos';
+
+interface Props {
+  demo: DemoDefinition;
+  /** Render the heading and blurb. Off when the page already introduced it. */
+  heading?: boolean;
+}
+
+const { demo, heading = true } = Astro.props;
+
+const isolate = ISOLATE_FOR_RUNTIME[demo.runtime];
+const isolateLabel =
+  isolate === 'worker' ? 'Web Worker' : 'sandboxed iframe (opaque origin)';
+
+const weightNote: Record<string, string> = {
+  none: 'no runtime download',
+  small: `${demo.artifact ? `${Math.round((demo.artifact.bytes || 0) / 1024)} KB artifact` : 'small artifact'}`,
+  large: 'downloads a large runtime on first run',
+};
+
+const languageLabel: Record<string, string> = {
+  c: 'C',
+  cpp: 'C++',
+  python: 'Python',
+  javascript: 'JavaScript',
+  typescript: 'TypeScript',
+};
+---
+
+<section
+  class="demo"
+  data-demo={demo.id}
+  data-runtime={demo.runtime}
+  data-timeout={String(demo.timeoutMs)}
+  data-max-output={String(demo.maxOutputBytes)}
+  data-args={(demo.args ?? []).join(' ')}
+  data-artifact={demo.artifact?.url}
+  data-artifact-bytes={demo.artifact ? String(demo.artifact.bytes) : undefined}
+  data-artifact-sha={demo.artifact?.sha256}
+  data-runtime-base={demo.runtime === 'python' ? PYODIDE_BASE_URL : undefined}
+>
+  {
+    heading && (
+      <header class="mbs-2">
+        <h3 class="h-inline">{demo.title}</h3>
+        <p class="muted measure focus__body">{demo.blurb}</p>
+      </header>
+    )
+  }
+
+  <div class="pane mbs-2">
+    <div class="pane__bar">
+      <span>{languageLabel[demo.source.language] ?? demo.source.language}</span>
+      <span class="spacer" />
+      <span>{isolateLabel}</span>
+      <span>·</span>
+      <span>{demo.timeoutMs / 1000}s limit</span>
+      {demo.runtimeWeight && <><span>·</span><span>{weightNote[demo.runtimeWeight]}</span></>}
+    </div>
+
+    <label class="visually-hidden" for={`src-${demo.id}`}>
+      {demo.title} source
+    </label>
+    <textarea
+      id={`src-${demo.id}`}
+      data-role="editor"
+      spellcheck="false"
+      autocapitalize="off"
+      autocorrect="off"
+      wrap="off"
+      readonly={!demo.source.editable}
+      aria-describedby={demo.source.note ? `note-${demo.id}` : undefined}
+      set:text={demo.source.code}
+    />
+  </div>
+
+  {
+    demo.source.note && (
+      <p class="note mbs-2" id={`note-${demo.id}`}>
+        {demo.source.note}
+      </p>
+    )
+  }
+
+  <div class="cluster mbs-2">
+    <button class="btn btn--primary" type="button" data-role="run" disabled>
+      Run (needs JavaScript)
+    </button>
+    {demo.source.editable && (
+      <button class="btn" type="button" data-role="reset">
+        Reset
+      </button>
+    )}
+    {
+      demo.args && demo.args.length > 0 && (
+        <>
+          <label class="meta" for={`args-${demo.id}`}>
+            args
+          </label>
+          <input
+            class="btn mono"
+            id={`args-${demo.id}`}
+            data-role="args"
+            type="text"
+            value={demo.args.join(' ')}
+            size={16}
+            spellcheck="false"
+          />
+        </>
+      )
+    }
+    <span class="meta" data-role="status" role="status" aria-live="polite">idle</span>
+  </div>
+
+  <div class="progress mbs-2" data-role="progress" hidden></div>
+
+  <div class="pane mbs-2">
+    <div class="pane__bar"><span>output</span></div>
+    <pre data-role="output" tabindex="0" aria-label="Program output" aria-live="polite"></pre>
+  </div>
+</section>
+
+<script>
+  import { mountDemoPanels } from '../client/demos/panel';
+  mountDemoPanels();
+</script>

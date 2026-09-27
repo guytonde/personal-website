@@ -1,0 +1,4 @@
+{
+  "$comment": "Read by src/config/demos.ts and by scripts/build.mjs (which puts the origin in the sandbox CSP). JSON so the build can read it without TypeScript tooling. Set pyodideBaseUrl to a same-origin path to self-host; see docs/DEMOS.md.",
+  "pyodideBaseUrl": "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/"
+}

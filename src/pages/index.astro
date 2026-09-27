@@ -1,0 +1,89 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../config/site';
+import { profile } from '../config/profile';
+import { projects } from '../config/projects';
+import { formatDate, getPosts, isoDate, postUrl } from '../lib/content';
+
+const posts = (await getPosts()).slice(0, 4);
+const featured = projects.filter((p) => p.featured).slice(0, 3);
+const lastSocial = site.social.length - 1;
+---
+
+<Base title="Home" fullTitle={`${site.name} — ${site.tagline}`}>
+  <h1 class="visually-hidden">{site.name}</h1>
+
+  <div class="opening bleed">
+    {profile.intro.map((paragraph) => <p>{paragraph}</p>)}
+  </div>
+
+  <section class="section">
+    <h2 class="label aside">Lately</h2>
+    <ul class="lately">
+      {
+        profile.now.map((item) => (
+          <li>
+            <em>{item.key}</em>{' '}
+            {item.href ? <a href={item.href}>{item.value}</a> : item.value}.
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2 class="label aside"><a href="/blog">Writing</a></h2>
+    <ul class="dated">
+      {
+        posts.map((post) => (
+          <li>
+            <a class="row" href={postUrl(post)}>
+              <span class="row__title">{post.data.title}</span>
+            </a>
+            <time class="dated__when" datetime={isoDate(post.data.published)}>
+              {formatDate(post.data.published)}
+            </time>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="meta mbs-2"><a href="/blog">Everything I’ve written</a></p>
+  </section>
+
+  <section class="section">
+    <h2 class="label aside"><a href="/projects">Projects</a></h2>
+    <ul class="rows">
+      {
+        featured.map((project) => (
+          <li>
+            <a class="row" href={`/projects/${project.slug}`}>
+              <span class="row__title">{project.name}</span>
+              <span class="row__desc">{project.summary}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  {
+    profile.opinions && (
+      <section class="section">
+        <h2 class="label aside">Opinions</h2>
+        <p class="measure">{profile.opinions}</p>
+      </section>
+    )
+  }
+
+  <p class="coda">
+      I’m on{' '}
+      {
+        site.social.map((s, i) => (
+          <>
+            {i > 0 && (i === lastSocial ? ' and ' : ', ')}
+            <a href={s.href} rel="me noopener">{s.label}</a>
+          </>
+        ))
+      }. If you’d rather read the formal version, there’s a <a href="/resume">resume</a>.
+  </p>
+</Base>

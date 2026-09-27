@@ -1,0 +1,34 @@
+---
+/**
+ * The sandbox document.
+ *
+ * This page is never navigated to directly — it is embedded by the demo runner
+ * inside an <iframe sandbox="allow-scripts">, which gives it an opaque origin.
+ * Opening it in a tab does nothing: with no parent to hand it a MessagePort,
+ * the script sits idle.
+ *
+ * It carries no stylesheet, no layout and no content on purpose. The frame is
+ * 1px and invisible; anything rendered here would be bytes nobody sees.
+ *
+ * Its CSP is set separately in scripts/gen-headers.mjs, where `script-src`
+ * gains `'unsafe-eval'` for this path only. That is the deliberate concession
+ * that makes running user code possible, confined to a context with no
+ * credentials, no storage and no DOM access to anything of ours.
+ */
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Demo sandbox</title>
+  </head>
+  <body>
+    <noscript>This frame runs demo code. It requires JavaScript.</noscript>
+    <script>
+      import { mountSandbox } from '../../client/demos/sandbox-host';
+      mountSandbox();
+    </script>
+  </body>
+</html>

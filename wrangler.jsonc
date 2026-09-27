@@ -1,0 +1,92 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "personal-site",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-09-01",
+
+  // No `nodejs_compat`. The Worker uses only Web Crypto, fetch and the
+  // Cloudflare runtime APIs. Keeping the polyfill out keeps the bundle small
+  // and the attack surface narrow.
+  "compatibility_flags": [],
+
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Astro writes pages as dir/index.html but links them without a slash
+    // (trailingSlash: "never"). "drop-trailing-slash" serves /about from
+    // about/index.html directly; the default would 307 every page to /about/.
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+
+    // Everything else is served straight off Cloudflare's asset CDN without
+    // ever waking the Worker. These prefixes must hit the Worker first so that
+    // authentication and rate limiting run BEFORE any bytes are served.
+    "run_worker_first": ["/api/*", "/hub", "/hub/*", "/family", "/family/*"]
+  },
+
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1,
+    // Mirrors the dashboard setting so deploys don't silently revert it.
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    }
+  },
+
+  "vars": {
+    // Non-secret configuration. Secrets go through `wrangler secret put`.
+    "ENVIRONMENT": "production",
+    "SITE_URL": "https://example.com",
+    "RP_ID": "example.com",
+    "RP_NAME": "Personal Site",
+    "RESUME_PRIVACY_MODE": "scraper-resistant",
+    "TURNSTILE_ENABLED": "false",
+    // Optional: verify Cloudflare Access JWTs in front of /hub as a second gate.
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  },
+
+  "d1_databases": [
+    {
+      // Metadata only: accounts, WebAuthn credentials, sessions, family
+      // membership, device registry, epoch pointers. Never plaintext location.
+      "binding": "DB",
+      "database_name": "site-db",
+      "database_id": "89f5e630-562d-40d4-b435-af6ea79daade",
+      "migrations_dir": "db/migrations"
+    }
+  ],
+
+  "r2_buckets": [
+    {
+      // Ciphertext only. The Worker cannot decrypt anything it stores here.
+      "binding": "VAULT",
+      "bucket_name": "site-vault",
+      "preview_bucket_name": "site-vault-preview"
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [
+      { "name": "FAMILY_ROOM", "class_name": "FamilyRoom" },
+      { "name": "HOMELAB_HUB", "class_name": "HomelabHub" },
+      { "name": "GATEKEEPER", "class_name": "GateKeeper" }
+    ]
+  },
+
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["FamilyRoom", "HomelabHub", "GateKeeper"]
+    }
+  ],
+
+  "dev": {
+    "port": 8788,
+    "local_protocol": "http"
+  },
+
+  "placement": { "mode": "smart" }
+}

@@ -1,0 +1,130 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { formatDate, getPosts, isoDate, postReadingMinutes, postUrl, type Post } from '../../lib/content';
+import { site } from '../../config/site';
+// Emitted as its own fingerprinted file; linked only when the post has math,
+// so the other posts pay nothing for it.
+import mathStylesheet from '../../styles/math.css?url';
+
+export const getStaticPaths = (async () => {
+  // Drafts are built but excluded from the index, feed and sitemap, so you can
+  // share a link to one without publishing it.
+  const posts = await getPosts({ includeDrafts: true });
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      // Sibling links come from the published list, so a draft never becomes a
+      // "next post" for a published one.
+      prev: posts[i + 1] ?? null,
+      next: posts[i - 1] ?? null,
+    },
+  }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  post: Post;
+  prev: Post | null;
+  next: Post | null;
+}
+
+const { post, prev, next } = Astro.props;
+const { Content } = await render(post);
+const minutes = postReadingMinutes(post);
+const hasMath = post.rendered?.html.includes('<math') ?? false;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.data.title,
+  description: post.data.summary,
+  datePublished: post.data.published.toISOString(),
+  ...(post.data.updated && { dateModified: post.data.updated.toISOString() }),
+  author: { '@type': 'Person', name: site.name, url: site.url },
+  mainEntityOfPage: new URL(postUrl(post), site.url).href,
+  keywords: post.data.tags.join(', '),
+};
+---
+
+<Base
+  title={post.data.title}
+  description={post.data.summary}
+  ogType="article"
+  image={post.data.image}
+  noindex={post.data.draft}
+  publishedAt={post.data.published}
+  updatedAt={post.data.updated}
+  navHref="/blog"
+>
+  <Fragment slot="head">
+    {post.data.canonical && <link rel="canonical" href={post.data.canonical} />}
+    {hasMath && <link rel="stylesheet" href={mathStylesheet} />}
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
+  </Fragment>
+
+  <article>
+    <header class="page-head">
+      <a class="back" href="/blog">← Writing</a>
+      <p class="meta aside">
+        <time datetime={isoDate(post.data.published)}>{formatDate(post.data.published)}</time><br />
+        {minutes} min read
+      </p>
+      <h1>{post.data.title}</h1>
+      {post.data.draft && <p class="note note--warn mbs-2">Draft — not listed or indexed.</p>}
+      {
+        post.data.updated && (
+          <p class="meta mbs-2">
+            Updated <time datetime={isoDate(post.data.updated)}>{formatDate(post.data.updated)}</time>
+          </p>
+        )
+      }
+    </header>
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    {
+      post.data.tags.length > 0 && (
+        <footer class="meta measure mbs-3">
+          Filed under{' '}
+          <ul class="tags">
+            {post.data.tags.map((tag) => (
+              <li>
+                <a class="tag" href={`/blog/tags/${tag}`}>{tag}</a>
+              </li>
+            ))}
+          </ul>
+        </footer>
+      )
+    }
+  </article>
+
+  {
+    (prev || next) && (
+      <nav class="section" aria-label="More posts">
+        <h2 class="label aside">Read next</h2>
+        <ul class="rows">
+          {next && (
+            <li>
+              <a class="row" href={postUrl(next)}>
+                <span class="row__title">{next.data.title}</span>
+                <span class="row__desc">{next.data.summary}</span>
+              </a>
+            </li>
+          )}
+          {prev && (
+            <li>
+              <a class="row" href={postUrl(prev)}>
+                <span class="row__title">{prev.data.title}</span>
+                <span class="row__desc">{prev.data.summary}</span>
+              </a>
+            </li>
+          )}
+        </ul>
+      </nav>
+    )
+  }
+</Base>

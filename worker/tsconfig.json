@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["@cloudflare/workers-types"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "baseUrl": "..",
+    "paths": {
+      "@shared/*": ["./src/shared/*"],
+      "@server/*": ["./src/server/*"],
+      "@config/*": ["./src/config/*"]
+    }
+  },
+  // src/config/site.ts uses `import.meta.env`, which only exists in the Astro
+  // build. The Worker needs only the demo registry from that directory.
+  "include": ["./**/*.ts", "../src/server/**/*.ts", "../src/shared/**/*.ts", "../src/config/demos.ts"],
+  "exclude": ["node_modules", "dist"]
+}

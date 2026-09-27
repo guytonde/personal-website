@@ -1,0 +1,161 @@
+---
+/**
+ * Resume.
+ *
+ * Three modes, selected by `site.resumePrivacyMode`:
+ *
+ *   normal            — ordinary semantic HTML, rendered at build time from
+ *                       src/server/data/resume.ts. Indexable. No friction.
+ *   scraper-resistant — nothing in the source; sections are fetched
+ *                       individually, each costing a proof of work. (default)
+ *   high-friction     — as above, plus a deliberate gesture to start, higher
+ *                       difficulty and server-enforced ordering.
+ *
+ * In the two protected modes the resume data is *not imported here*, so it
+ * cannot end up in the static output. `scripts/check-leaks.mjs` greps `dist/`
+ * for a canary string and fails the build if it ever does.
+ *
+ * The honest limitation is stated on the page itself, not just in the docs.
+ */
+import Base from '../layouts/Base.astro';
+import { site } from '../config/site';
+
+const mode = site.resumePrivacyMode;
+const protectedMode = mode !== 'normal';
+
+// Imported dynamically and only in `normal` mode. A static import would put
+// the resume in every build regardless of the configured mode.
+const plain = protectedMode ? null : (await import('../server/data/resume')).resume;
+---
+
+<Base
+  title="Resume"
+  description="Experience and background."
+  noindex={protectedMode}
+  navHref="/resume"
+>
+  <header class="page-head">
+    <h1>Resume</h1>
+    {protectedMode && (
+      <p class="lede">This page puts itself together in your browser, which takes a second or two.</p>
+    )}
+  </header>
+
+  {
+    protectedMode ? (
+      <>
+        <section data-rs data-rs-mode={mode}>
+          <div class="cluster">
+            {mode === 'high-friction' && (
+              <button class="btn btn--primary" type="button" data-rs-go disabled>
+                Load resume
+              </button>
+            )}
+            <span class="meta" data-rs-status role="status" aria-live="polite">
+              This needs JavaScript.
+            </span>
+          </div>
+
+          <div class="meter mbs-2" data-rs-progress hidden></div>
+
+          <noscript>
+            <p class="note note--warn mbs-2">
+              This page needs JavaScript, on purpose: the resume arrives in encrypted pieces and
+              is put together here rather than sitting in the HTML. If you’d rather not run
+              scripts, email me and I’ll send you a PDF.
+            </p>
+          </noscript>
+        </section>
+
+        <section class="section rs-why">
+          <h2 class="label aside">Why it loads like this</h2>
+          <div class="prose muted">
+            <p>
+              A resume is a neat, structured summary of a person, which makes it exactly what
+              bulk scrapers and training-data crawlers want — and not something I enjoy finding
+              in places I didn’t put it.
+            </p>
+            <p>
+              So it isn’t in the page. Each section is fetched separately, and each fetch asks
+              your browser for a small proof of work: it hashes until it finds a value with
+              enough leading zero bits. You won’t notice. Something pulling ten thousand pages
+              will, and a plain <code>curl</code> gets a challenge and nothing else.
+            </p>
+            <p>
+              <strong>This doesn’t keep the resume secret.</strong> A headless browser runs the
+              same JavaScript yours does and ends up with the same text. The point is to make
+              collecting it in bulk cost something instead of nothing. Stopping it outright
+              isn’t possible, and I’m not going to pretend it is.
+            </p>
+          </div>
+        </section>
+      </>
+    ) : (
+      plain && (
+        <div class="rs-doc mbs-2">
+          <header class="rs-a">
+            <p class="rs-h">{plain.contact.headline}</p>
+            <p class="rs-m">
+              {plain.contact.location}
+              {plain.contact.email && <> · <a href={`mailto:${plain.contact.email}`}>{plain.contact.email}</a></>}
+            </p>
+            <p class="rs-s">{plain.summary}</p>
+          </header>
+
+          <h2 class="rs-t">Experience</h2>
+          {plain.experience.map((role) => (
+            <section class="rs-b">
+              <h3 class="rs-r">{role.title} · {role.org}</h3>
+              <p class="rs-p">
+                <time datetime={role.start}>{role.start}</time> – {role.end ? <time datetime={role.end}>{role.end}</time> : 'present'}
+                {role.location && <> · {role.location}</>}
+              </p>
+              <ul class="rs-l">
+                {role.bullets.map((bullet) => <li>{bullet}</li>)}
+              </ul>
+              {role.tech && <p class="rs-k">{role.tech.join(' · ')}</p>}
+            </section>
+          ))}
+
+          <h2 class="rs-t">Skills</h2>
+          <dl class="rs-d">
+            {plain.skills.map((group) => (
+              <>
+                <dt>{group.label}</dt>
+                <dd>{group.items.join(', ')}</dd>
+              </>
+            ))}
+          </dl>
+
+          <h2 class="rs-t">Education</h2>
+          {plain.education.map((entry) => (
+            <section class="rs-b">
+              <h3 class="rs-r">{entry.credential} · {entry.institution}</h3>
+              <p class="rs-p"><time datetime={entry.year}>{entry.year}</time></p>
+              {entry.detail && <p class="rs-c">{entry.detail}</p>}
+            </section>
+          ))}
+
+          <h2 class="rs-t">Projects</h2>
+          <ul class="rs-g">
+            {plain.projects.map((project) => (
+              <li>
+                {project.link ? <a href={project.link}>{project.name}</a> : <strong>{project.name}</strong>}
+                {` — ${project.blurb}`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    )
+  }
+</Base>
+
+{
+  protectedMode && (
+    <script>
+      import { mountResume } from '../client/resume/renderer';
+      mountResume();
+    </script>
+  )
+}

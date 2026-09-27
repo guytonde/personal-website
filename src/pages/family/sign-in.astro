@@ -1,0 +1,78 @@
+---
+/**
+ * Sign-in.
+ *
+ * The one private route reachable while signed out — otherwise there is no way
+ * in. Everything under /family and /hub is gated at the edge in
+ * worker/index.ts, which redirects here with a `next` parameter.
+ *
+ * Passkeys only. No password field means no password to phish, reuse, or reset
+ * — and password reset is the most reliably abused path into an account.
+ */
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Sign in" description="Private area." noindex navHref="/family">
+  <h1>Sign in</h1>
+  <p class="lede mbs-2">Private area. Passkey required.</p>
+
+  <form class="mbs-3" data-signin novalidate>
+    <div class="cluster">
+      <label class="meta" for="handle">handle</label>
+      <input
+        class="btn mono"
+        id="handle"
+        name="handle"
+        type="text"
+        autocomplete="username webauthn"
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck="false"
+        size="18"
+        placeholder="optional"
+      />
+      <button class="btn btn--primary" type="submit" data-signin-go disabled>
+        Sign in
+      </button>
+      <span class="meta" data-signin-status role="status" aria-live="polite">checking support…</span>
+    </div>
+
+    <p class="note mbs-2">
+      Leave the handle blank to pick a passkey from this device. Filling it in narrows the list
+      when you hold several.
+    </p>
+  </form>
+
+  <noscript>
+    <p class="note note--warn mbs-3">
+      Passkeys require JavaScript — the browser's credential API has no HTML form equivalent.
+    </p>
+  </noscript>
+
+  <section class="mbs-3">
+    <hr />
+    <h2 class="label">First time here</h2>
+    <p class="note">
+      Registration is invite-only, except for the very first account on a fresh deployment, which
+      becomes the owner. If you have an invite code, add it below.
+    </p>
+
+    <form class="mbs-2" data-register novalidate>
+      <div class="cluster">
+        <label class="meta" for="new-handle">handle</label>
+        <input class="btn mono" id="new-handle" name="handle" type="text" autocomplete="username"
+               autocapitalize="off" autocorrect="off" spellcheck="false" size="14" required />
+        <label class="meta" for="invite">invite</label>
+        <input class="btn mono" id="invite" name="invite" type="text" autocomplete="off"
+               spellcheck="false" size="18" placeholder="if you have one" />
+        <button class="btn" type="submit" data-register-go disabled>Create passkey</button>
+      </div>
+      <span class="meta" data-register-status role="status" aria-live="polite"></span>
+    </form>
+  </section>
+</Base>
+
+<script>
+  import { mountSignIn } from '../../client/auth/sign-in';
+  mountSignIn();
+</script>

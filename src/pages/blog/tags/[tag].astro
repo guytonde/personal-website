@@ -1,0 +1,54 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Base from '../../../layouts/Base.astro';
+import PostRow from '../../../components/PostRow.astro';
+import { getPosts, getTags, groupByYear } from '../../../lib/content';
+
+export const getStaticPaths = (async () => {
+  const tags = await getTags();
+  const posts = await getPosts();
+  return tags.map((t) => ({
+    params: { tag: t.tag },
+    props: { posts: posts.filter((p) => p.data.tags.includes(t.tag)) },
+  }));
+}) satisfies GetStaticPaths;
+
+const { tag } = Astro.params;
+const { posts } = Astro.props;
+const allTags = await getTags();
+const years = groupByYear(posts);
+---
+
+<Base title={`Posts tagged ${tag}`} description={`Posts tagged ${tag}.`} navHref="/blog">
+  <header class="page-head">
+    <a class="back" href="/blog">← All writing</a>
+    <h1>On {tag}</h1>
+    <p class="lede">{posts.length === 1 ? 'One post' : `${posts.length} posts`} so far.</p>
+  </header>
+
+  {
+    years.map((group) => (
+      <section class="section">
+        <h2 class="year aside">{group.year}</h2>
+        <ul class="dated">
+          {group.posts.map((post) => <li><PostRow post={post} /></li>)}
+        </ul>
+      </section>
+    ))
+  }
+
+  <nav class="section meta measure" aria-label="Topics">
+    Other topics:{' '}
+    <ul class="tags">
+      {
+        allTags.map((t) => (
+          <li>
+            <a class="tag" href={`/blog/tags/${t.tag}`} aria-current={t.tag === tag ? 'page' : undefined}>
+              {t.tag}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+</Base>

@@ -1,0 +1,74 @@
+---
+import Base from '../layouts/Base.astro';
+import ContactLink from '../components/ContactLink.astro';
+import { site } from '../config/site';
+import { profile } from '../config/profile';
+
+const { about } = profile;
+---
+
+<Base title="About" description={`About ${site.name}. ${site.tagline}`}>
+  <header class="page-head">
+    <h1>About</h1>
+  </header>
+
+  <div class="prose">
+    {about.body.map((paragraph) => <p>{paragraph}</p>)}
+  </div>
+
+  <section class="section">
+    <h2 class="visually-hidden">Work</h2>
+    <ul class="dated">
+      {
+        about.timeline.map((entry) => (
+          <li>
+            <span class="dated__when aside">{entry.period}</span>
+            <span class="dated__what">{entry.what}</span>
+            {entry.where && <span class="dated__where">, {entry.where}</span>}
+            {entry.detail && <p class="dated__detail">{entry.detail}</p>}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="section">
+    <h2 class="label aside">Tools</h2>
+    <div class="measure stack flow-tight">
+      {
+        about.tooling.map((group) => (
+          <p>
+            <em class="muted">{group.label}:</em> {group.items.join(', ')}.
+          </p>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="label aside">Say hello</h2>
+    <div class="measure stack">
+      <ContactLink />
+      <p>
+        Or find me on{' '}
+        {
+          site.social.map((link, i) => (
+            <>
+              {i > 0 && (i === site.social.length - 1 ? ' and ' : ', ')}
+              <a href={link.href} rel="me noopener">{link.label}</a>
+            </>
+          ))
+        }.
+      </p>
+    </div>
+  </section>
+
+  {
+    about.colophon && (
+      <section class="section">
+        <hr />
+        <p class="note">{about.colophon}</p>
+      </section>
+    )
+  }
+</Base>

@@ -1,0 +1,24 @@
+---
+/**
+ * One post in a list. The date hangs in the margin on wide screens and sits
+ * under the title on narrow ones; the summary is optional.
+ */
+import type { Post } from '../lib/content';
+import { formatShortDate, isoDate, postUrl } from '../lib/content';
+
+interface Props {
+  post: Post;
+  /** Hide the summary in dense lists. */
+  compact?: boolean;
+}
+
+const { post, compact = false } = Astro.props;
+---
+
+<time class="dated__when aside" datetime={isoDate(post.data.published)}>
+  {formatShortDate(post.data.published)}
+</time>
+<a class="row" href={postUrl(post)}>
+  <span class="row__title">{post.data.title}</span>
+  {!compact && <span class="row__desc">{post.data.summary}</span>}
+</a>

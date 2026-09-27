@@ -1,0 +1,30 @@
+---
+/**
+ * Three-state theme control: auto / light / dark, as three words in the footer.
+ *
+ * Radios rather than a button: the current state is visible without reading
+ * a label, it is a real form control so screen readers and keyboards get
+ * correct semantics with no ARIA, and the markup means something before the
+ * inline script in Base.astro binds to it.
+ *
+ * Ships no JavaScript of its own — the delegated `change` handler lives in the
+ * one inline script the site is allowed.
+ */
+const options = [
+  { value: 'system', label: 'auto', title: 'Follow the system setting' },
+  { value: 'light', label: 'light', title: 'Light theme' },
+  { value: 'dark', label: 'dark', title: 'Dark theme' },
+] as const;
+---
+
+<fieldset class="theme">
+  <legend>Theme:</legend>
+  {
+    options.map((opt) => (
+      <label title={opt.title}>
+        <input type="radio" name="theme" value={opt.value} checked={opt.value === 'system'} />
+        {opt.label}
+      </label>
+    ))
+  }
+</fieldset>

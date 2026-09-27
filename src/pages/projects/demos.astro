@@ -1,0 +1,51 @@
+---
+import Base from '../../layouts/Base.astro';
+import DemoPanel from '../../components/DemoPanel.astro';
+import { demos, PYODIDE_BASE_URL } from '../../config/demos';
+
+const pyodideOrigin = new URL(PYODIDE_BASE_URL).origin;
+const selfHosted = pyodideOrigin === 'null' || PYODIDE_BASE_URL.startsWith('/');
+---
+
+<Base
+  title="Demos"
+  description="C, Python, JavaScript and TypeScript running entirely in your browser — one runner, four runtimes, nothing executed on a server."
+  wide
+  navHref="/projects"
+>
+  <a class="back" href="/projects">← Projects</a>
+  <h1>Runnable demos</h1>
+
+  <div class="prose mbs-2">
+    <p>
+      Everything below executes in your browser. Your source never leaves this page, and there
+      is no endpoint on this site that would accept it if it tried.
+    </p>
+    <p>
+      Two isolates do the work. Precompiled WebAssembly — code I wrote and compiled ahead of
+      time — runs in a <strong>Web Worker</strong>, off the main thread, killed with{' '}
+      <code>terminate()</code> if it overruns. Anything you can edit runs in a{' '}
+      <strong>sandboxed iframe</strong> with an opaque origin: no cookies, no storage, no access
+      to this page, and no credentialed requests back to this site. Try an infinite loop; the
+      isolate is destroyed at the timeout and this page stays responsive.
+    </p>
+    {
+      !selfHosted && (
+        <p class="note note--warn">
+          The Python demo fetches its runtime from <code>{pyodideOrigin}</code>, which is the one
+          third-party request this site makes, and only if you run that demo. See{' '}
+          <code>docs/DEMOS.md</code> for how to self-host it and remove the origin from the CSP.
+        </p>
+      )
+    }
+  </div>
+
+  {
+    demos.map((demo) => (
+      <article class="mbs-3" id={demo.id}>
+        <hr />
+        <DemoPanel demo={demo} />
+      </article>
+    ))
+  }
+</Base>

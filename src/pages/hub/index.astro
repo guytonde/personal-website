@@ -1,0 +1,98 @@
+---
+/**
+ * Homelab dashboard.
+ *
+ * Served only to an authenticated session. The gate is in worker/index.ts and
+ * runs *before* this file's bytes are returned — `run_worker_first` in
+ * wrangler.jsonc covers `/hub*`, so there is no window in which this markup
+ * exists in an anonymous response.
+ *
+ * The shell holds no private data. Hostnames come from src/config/homelab.ts
+ * and metrics arrive from /api/hub/view, which is separately authorised.
+ */
+import Base from '../../layouts/Base.astro';
+import { homelab, linkGroups } from '../../config/homelab';
+
+const groups = linkGroups();
+---
+
+<Base
+  title="Homelab"
+  description="Private infrastructure dashboard."
+  noindex
+  wide
+  navHref="/hub"
+>
+  <div class="between">
+    <h1>{homelab.title}</h1>
+    <span class="meta" data-hub-status role="status" aria-live="polite">connecting…</span>
+  </div>
+  <p class="lede mbs-2">{homelab.subtitle}</p>
+
+  <section data-hub class="mbs-3">
+    <div data-hub-body>
+      <p class="note">Loading agent data…</p>
+    </div>
+
+    <noscript>
+      <p class="note note--warn">
+        The dashboard needs JavaScript to poll for metrics. The links below work without it.
+      </p>
+    </noscript>
+  </section>
+
+  <section class="mbs-3">
+    <hr />
+    <h2 class="label">Internal services</h2>
+    <p class="note mbs-2">
+      These resolve on the home network only. This site links to them; it cannot reach them, and
+      neither can Cloudflare.
+    </p>
+
+    {
+      groups.map((group) => (
+        <div class="mbs-3">
+          <h3 class="label">{group.group}</h3>
+          <ul class="rows">
+            {group.items.map((link) => (
+              <li>
+                <a class="row" href={link.href} rel="noopener noreferrer">
+                  <span class="row__title">{link.name}</span>
+                  <span class="row__meta">{new URL(link.href).host}</span>
+                  {link.description && <span class="row__desc">{link.description}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </section>
+
+  <section class="mbs-3">
+    <hr />
+    <h2 class="label">How this reaches your network</h2>
+    <div class="prose">
+      <p class="muted">
+        It does not. An agent inside the LAN opens an outbound WebSocket to a Durable Object and
+        pushes signed snapshots; this page reads from that Durable Object. There is no inbound
+        connection, no forwarded port and no listening socket exposed to the internet — nothing
+        for a scanner to find.
+      </p>
+      <p class="muted">
+        Snapshots carry an Ed25519 signature over a canonical serialisation, verified at the edge
+        against a key enrolled in advance. A stolen session cookie can read this dashboard; it
+        cannot forge what appears on it.
+      </p>
+      <p class="muted">
+        If the agent stops, panels grey out and say how long ago they last reported. Stale data
+        presented as current is the one thing a monitoring dashboard must never do.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { mountDashboard } from '../../client/hub/dashboard';
+  mountDashboard();
+</script>

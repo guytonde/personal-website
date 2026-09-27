@@ -1,0 +1,834 @@
+/* =========================================================================
+   One stylesheet, no framework, no web fonts.
+
+   The look: a warm page, a serif to read in, and a margin. Section labels,
+   dates and years hang in a left-hand column on wide screens, the way notes
+   sit in the margin of a book; the text column is deliberately off-centre.
+   Nearly everything else is typography and space. Borders and boxes are
+   reserved for things that really are separate objects — code, forms, the
+   dashboard — rather than being how every section is drawn.
+
+   Theming uses `light-dark()`, so every colour is declared once and the
+   theme switch only changes `color-scheme`.
+   ========================================================================= */
+
+@layer reset, base, layout, components, prose, utilities;
+
+/* ---------------------------------------------------------------- tokens */
+:root {
+  color-scheme: light dark;
+
+  /* Paper and ink. Warm on both ends, never pure white or pure black. -- */
+  --bg:        light-dark(oklch(97.3% 0.008 82), oklch(20.5% 0.007 62));
+  --bg-sunk:   light-dark(oklch(94.6% 0.011 80), oklch(17.8% 0.007 62));
+  --bg-raised: light-dark(oklch(98.8% 0.005 85), oklch(24% 0.008 62));
+
+  --fg:        light-dark(oklch(27% 0.012 60),  oklch(90% 0.014 82));
+  --fg-muted:  light-dark(oklch(46% 0.016 62),  oklch(73% 0.015 75));
+  /* Decorative only — rules, placeholders. Not for text anyone must read. */
+  --fg-faint:  light-dark(oklch(62% 0.014 65),  oklch(55% 0.012 70));
+
+  --line:      light-dark(oklch(87.5% 0.012 78), oklch(32% 0.009 62));
+  --line-soft: light-dark(oklch(91.5% 0.01 80),  oklch(27% 0.008 62));
+
+  /* One accent: brick. Links, focus, the current page. Both ends clear
+     4.5:1 against their own background. ------------------------------ */
+  --accent:      light-dark(oklch(48% 0.13 32), oklch(75% 0.1 45));
+  --accent-weak: light-dark(oklch(93% 0.025 45), oklch(28% 0.03 45));
+
+  /* Status — the homelab dashboard only. Muted to sit with the paper. -- */
+  --ok:    light-dark(oklch(50% 0.09 150), oklch(76% 0.1 150));
+  --warn:  light-dark(oklch(58% 0.12 75),  oklch(80% 0.11 85));
+  --crit:  light-dark(oklch(50% 0.15 28),  oklch(72% 0.13 28));
+
+  /* Type -----------------------------------------------------------------
+   * System fonts only: no download, no flash, no layout shift. The serif
+   * stack lands on Iowan Old Style or Charter on Apple devices, Sitka on
+   * Windows, and Georgia as the floor everywhere else.                  */
+  --font-serif: "Iowan Old Style", "Charter", "Bitstream Charter", "Sitka Text", "Sitka",
+                Cambria, Georgia, serif;
+  --font-sans:  ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+                "Helvetica Neue", Arial, sans-serif;
+  --font-mono:  ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono",
+                "Roboto Mono", Menlo, Consolas, monospace;
+
+  /* A short scale. The hierarchy comes from weight, face and space more
+     than from size; nothing here is billboard-sized.                    */
+  --step--1: clamp(0.8rem, 0.78rem + 0.1vw, 0.86rem);
+  --step-0:  clamp(1.04rem, 1rem + 0.2vw, 1.14rem);
+  --step-1:  clamp(1.18rem, 1.1rem + 0.35vw, 1.34rem);
+  --step-2:  clamp(1.36rem, 1.24rem + 0.55vw, 1.6rem);
+  --step-3:  clamp(1.6rem, 1.4rem + 0.9vw, 2.05rem);
+
+  /* Rhythm -------------------------------------------------------------- */
+  --gutter: clamp(1.15rem, 5vw, 2.5rem);
+  --measure: 36em;
+  --margin: 8.5rem;        /* the hanging column */
+  --margin-gap: 2.75rem;
+  --offset: calc(var(--margin) + var(--margin-gap));
+  --shell: 56rem;
+  --shell-wide: 72rem;
+  --radius: 3px;
+  --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
+
+/* ----------------------------------------------------------------- reset */
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :where(body, h1, h2, h3, h4, p, figure, blockquote, dl, dd, ul, ol, pre) {
+    margin: 0;
+  }
+
+  :where(ul, ol)[role="list"] { list-style: none; padding: 0; }
+
+  html {
+    -webkit-text-size-adjust: none;
+    text-size-adjust: none;
+    scroll-padding-block-start: 2rem;
+    /* Reserve the scrollbar so content changes cannot shift layout. */
+    scrollbar-gutter: stable;
+  }
+
+  :where(img, picture, svg, video, canvas) {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  :where(input, button, textarea, select) { font: inherit; color: inherit; }
+
+  :where(a) { color: inherit; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ base */
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-serif);
+    font-size: var(--step-0);
+    line-height: 1.62;
+    font-kerning: normal;
+    font-variant-ligatures: common-ligatures;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    min-block-size: 100svb;
+    display: flex;
+    flex-direction: column;
+  }
+
+  h1, h2, h3, h4 {
+    line-height: 1.2;
+    text-wrap: balance;
+    font-weight: 600;
+  }
+
+  /* Page titles are set in the regular weight: size and space do the work. */
+  h1 {
+    font-size: var(--step-3);
+    font-weight: 400;
+    letter-spacing: -0.012em;
+  }
+  h2 { font-size: var(--step-1); }
+  h3 { font-size: var(--step-0); }
+
+  p { text-wrap: pretty; hanging-punctuation: first; }
+
+  a {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    text-decoration-color: color-mix(in oklab, var(--accent) 55%, transparent);
+    transition: text-decoration-color 160ms var(--ease), color 160ms var(--ease);
+  }
+  a:hover { color: var(--accent); text-decoration-color: currentColor; }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 1px;
+  }
+
+  em, i { font-style: italic; }
+  strong, b { font-weight: 600; }
+
+  code, kbd, samp, pre { font-family: var(--font-mono); font-size: 0.84em; }
+
+  ::selection { background: color-mix(in oklab, var(--accent) 22%, transparent); }
+
+  /* A short rule, not a full-width divider. */
+  hr {
+    border: 0;
+    block-size: 1px;
+    inline-size: 3rem;
+    background: var(--line);
+    margin-block: 2.5rem;
+    margin-inline: 0;
+  }
+
+  small { font-size: var(--step--1); }
+}
+
+/* ---------------------------------------------------------------- layout */
+@layer layout {
+  .shell {
+    inline-size: min(100% - (var(--gutter) * 2), var(--shell));
+    margin-inline: auto;
+  }
+  .shell--wide { inline-size: min(100% - (var(--gutter) * 2), var(--shell-wide)); }
+
+  main { flex: 1; padding-block: clamp(2.5rem, 7vw, 4.5rem) 5rem; }
+
+  /* The margin column. Main content is pushed right by --offset, and
+     anything marked .aside hangs back into the space it leaves. Floats
+     rather than a grid: each section needs no wrapper and no knowledge of
+     the layout, and below the breakpoint the aside is simply a line above
+     the thing it labels. The wide shell (dashboards) keeps full width.   */
+  @media (min-width: 60rem) {
+    main > .shell:not(.shell--wide) { padding-inline-start: var(--offset); }
+
+    main > .shell:not(.shell--wide) .aside {
+      float: inline-start;
+      clear: inline-start;
+      inline-size: var(--margin);
+      margin-inline-start: calc(-1 * var(--offset));
+      text-align: end;
+      /* Sit on the first line of the neighbouring text, not above it. */
+      margin-block-start: 0.28em;
+    }
+
+    /* Breaks back out into the margin. Used sparingly — once per page. */
+    main > .shell:not(.shell--wide) .bleed { margin-inline-start: calc(-1 * var(--offset)); }
+  }
+
+  .section { margin-block-start: clamp(2.75rem, 6vw, 4rem); display: flow-root; }
+  /* A closing line rather than another labelled section. */
+  .coda { margin-block-start: clamp(3rem, 7vw, 4.5rem); max-inline-size: var(--measure); }
+  .coda::before { content: ""; display: block; inline-size: 3rem; block-size: 1px; background: var(--line); margin-block-end: 1.5rem; }
+
+  .stack > * + * { margin-block-start: var(--stack-gap, 1rem); }
+
+  /* Header -------------------------------------------------------------- */
+  .masthead { padding-block: 1.6rem 0; view-transition-name: masthead; }
+
+  .masthead__inner {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+  }
+
+  .masthead__brand {
+    font-size: var(--step-0);
+    color: var(--fg);
+    text-decoration: none;
+    margin-inline-end: auto;
+    letter-spacing: 0.005em;
+  }
+  .masthead__brand:hover { color: var(--fg); }
+
+  .masthead nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.3rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .masthead nav a {
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    color: var(--fg-muted);
+    text-decoration: none;
+  }
+  .masthead nav a:hover { color: var(--fg); }
+  .masthead nav a[aria-current="page"] {
+    color: var(--fg);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.35em;
+  }
+
+  /* Footer --------------------------------------------------------------- */
+  .colophon {
+    padding-block: 0 2.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    color: var(--fg-muted);
+  }
+  .colophon__inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 2rem;
+    align-items: baseline;
+    padding-block-start: 1.4rem;
+    border-block-start: 1px solid var(--line-soft);
+  }
+  .colophon a { color: var(--fg-muted); text-decoration: none; }
+  .colophon a:hover { color: var(--fg); }
+  .colophon ul { display: flex; gap: 0.3rem 1.1rem; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
+  .colophon__meta { margin-inline-start: auto; }
+
+  .skip-link {
+    position: absolute;
+    inset-inline-start: -9999px;
+    inset-block-start: 0;
+    background: var(--bg-raised);
+    color: var(--fg);
+    padding: 0.6rem 1rem;
+    z-index: 100;
+  }
+  .skip-link:focus { inset-inline-start: 0; }
+
+  /* Page transitions: a short cross-fade between documents, done by the
+     browser. No script, nothing on first load, and the header holds still. */
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation-duration: 200ms; animation-timing-function: var(--ease); }
+  @media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+  }
+}
+
+/* ------------------------------------------------------------ components */
+@layer components {
+  /* A section label. Small, sans, sentence case — a caption rather than a
+     shout. On wide screens it hangs in the margin (see .aside).          */
+  .label {
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--fg-muted);
+    margin-block-end: 0.75rem;
+  }
+  .label a { text-decoration: none; color: inherit; }
+  .label a:hover { color: var(--accent); }
+
+  .lede {
+    font-size: var(--step-1);
+    line-height: 1.5;
+    max-inline-size: 32em;
+  }
+
+  .meta {
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .meta a { color: inherit; }
+
+  /* Lists of things — posts, projects, roles. No rules between items:
+     space and the title's weight separate them.                          */
+  .rows { list-style: none; margin: 0; padding: 0; max-inline-size: var(--measure); }
+  .rows > li + li { margin-block-start: 1.35rem; }
+
+  .row {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+  }
+  .row__title { font-weight: 600; }
+  .row__meta {
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .row__title + .row__meta { margin-inline-start: 0.5rem; }
+  .row__desc { display: block; color: var(--fg-muted); font-size: 0.94em; margin-block-start: 0.1rem; }
+  a.row .row__title {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    text-decoration-color: transparent;
+    transition: text-decoration-color 160ms var(--ease), color 160ms var(--ease);
+  }
+  a.row:hover .row__title { color: var(--accent); text-decoration-color: currentColor; }
+
+  /* Tags read as a sentence of links, not a row of pills. */
+  .tags {
+    display: inline;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    color: var(--fg-muted);
+  }
+  .tags > li { display: inline; }
+  .tags > li + li::before { content: ", "; }
+  .tag { color: inherit; text-decoration-color: transparent; }
+  a.tag:hover { color: var(--accent); text-decoration-color: currentColor; }
+  .tag[aria-current="page"] { color: var(--fg); text-decoration-color: var(--accent); }
+
+  /* Theme control — three words in the footer. Still a radio group, so it
+     is keyboard- and screen-reader-correct before any script runs.       */
+  .theme {
+    display: inline-flex;
+    gap: 0.7rem;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .theme legend {
+    float: inline-start;
+    margin-inline-end: 0.1rem;
+    padding: 0;
+    color: var(--fg-muted);
+  }
+  .theme label {
+    position: relative;
+    cursor: pointer;
+    color: var(--fg-muted);
+  }
+  .theme label:hover { color: var(--fg); }
+  .theme input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    margin: 0;
+  }
+  .theme label:has(input:checked) {
+    color: var(--fg);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.3em;
+  }
+  .theme label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .btn {
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg-raised);
+    color: var(--fg);
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 160ms var(--ease), background 160ms var(--ease);
+  }
+  .btn:hover:not(:disabled) { border-color: var(--fg-muted); color: var(--fg); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn--primary { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+  .btn--primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+  /* An aside in the text: italic, quieter, no box. */
+  .note {
+    font-style: italic;
+    color: var(--fg-muted);
+    max-inline-size: var(--measure);
+  }
+  .note--warn, .note--crit {
+    font-style: normal;
+    border-inline-start: 2px solid var(--warn);
+    padding-inline-start: 0.9rem;
+  }
+  .note--crit { border-color: var(--crit); }
+
+  /* Status dot for the homelab dashboard. */
+  .dot {
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    display: inline-block;
+    background: var(--fg-faint);
+    flex: none;
+  }
+  .dot[data-state="up"]       { background: var(--ok); }
+  .dot[data-state="degraded"] { background: var(--warn); }
+  .dot[data-state="down"]     { background: var(--crit); }
+
+  .meter {
+    --value: 0;
+    block-size: 3px;
+    background: var(--line-soft);
+    border-radius: 2px;
+    overflow: clip;
+  }
+  .meter::after {
+    content: "";
+    display: block;
+    block-size: 100%;
+    inline-size: calc(var(--value) * 1%);
+    background: var(--accent);
+    transition: inline-size 400ms var(--ease);
+  }
+  .meter[data-state="warn"]::after { background: var(--warn); }
+  .meter[data-state="crit"]::after { background: var(--crit); }
+
+  /* Dashboard tiles. A real grid of separate machines, so a box is honest
+     here — hairlines via 1px gaps, no shadows.                           */
+  .grid-auto {
+    display: grid;
+    gap: 1px;
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+    background: var(--line-soft);
+    border: 1px solid var(--line-soft);
+    font-family: var(--font-sans);
+  }
+  .grid-auto > * { background: var(--bg); padding: 0.9rem 1rem; }
+
+  .kv {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 1rem;
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    margin: 0;
+  }
+  .kv dt { color: var(--fg-muted); }
+  .kv dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+
+  /* Editor and output panes for the demo runner — tools, so they look like tools. */
+  .pane {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg-sunk);
+    overflow: clip;
+  }
+  .pane__bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.4rem 0.6rem;
+    border-block-end: 1px solid var(--line-soft);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    color: var(--fg-muted);
+    background: var(--bg);
+  }
+  .pane__bar .spacer { margin-inline-start: auto; }
+  .pane textarea,
+  .pane pre {
+    margin: 0;
+    inline-size: 100%;
+    background: transparent;
+    border: 0;
+    padding: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: var(--fg);
+    tab-size: 2;
+  }
+  .pane textarea { resize: vertical; min-block-size: 11rem; field-sizing: content; max-block-size: 30rem; }
+  .pane textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .pane pre { min-block-size: 5rem; max-block-size: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .pane pre:empty::before { content: "no output yet"; color: var(--fg-faint); }
+  .pane pre .err { color: var(--crit); }
+  .pane pre .sys { color: var(--fg-muted); }
+
+  .progress {
+    block-size: 2px;
+    background: var(--line-soft);
+    overflow: clip;
+  }
+  .progress::after {
+    content: "";
+    display: block;
+    block-size: 100%;
+    inline-size: 35%;
+    background: var(--accent);
+    animation: slide 1.3s var(--ease) infinite;
+  }
+  @keyframes slide {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(340%); }
+  }
+
+  /* ---------------------------------------------------- page pieces */
+
+  /* Home: the opening. Larger serif, the only text that breaks into the
+     margin, so the page starts at the edge and then settles into its column. */
+  .opening + .section { margin-block-start: clamp(3.5rem, 9vw, 6rem); }
+  .opening { max-inline-size: 30em; font-size: var(--step-1); line-height: 1.5; }
+  .opening p + p { margin-block-start: 0.8em; }
+
+  /* "Lately" — short sentences with the verb in italics. */
+  .lately { list-style: none; margin: 0; padding: 0; max-inline-size: var(--measure); }
+  .lately li + li { margin-block-start: 0.3rem; }
+  .lately em { color: var(--fg-muted); }
+
+  /* A dated list: posts, roles, projects. The date hangs in the margin. */
+  .dated { list-style: none; margin: 0; padding: 0; max-inline-size: var(--measure); }
+  .dated > li + li { margin-block-start: 1.3rem; }
+  .dated__when {
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
+    display: block;
+  }
+  .dated__what { font-weight: 600; }
+  .dated__where { color: var(--fg-muted); }
+  .dated__detail { color: var(--fg-muted); font-size: 0.94em; margin-block-start: 0.1rem; }
+  .dated--tight > li + li { margin-block-start: 0.55rem; }
+
+  /* A year heading inside the blog archive: in the margin, on its own. */
+  .year { font-family: var(--font-sans); font-size: 0.84rem; font-weight: 500; color: var(--fg-muted); }
+
+  /* Page header used by inner pages: a quiet way back, the title, a line. */
+  .page-head { margin-block-end: 2.25rem; }
+  .page-head .lede { margin-block-start: 0.9rem; color: var(--fg-muted); }
+  .back {
+    display: inline-block;
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    color: var(--fg-muted);
+    text-decoration: none;
+    margin-block-end: 0.9rem;
+  }
+  .back:hover { color: var(--accent); }
+}
+
+/* ----------------------------------------------------------------- prose */
+@layer prose {
+  .prose { max-inline-size: var(--measure); }
+  .prose > * + * { margin-block-start: 1.05em; }
+  .prose > h2 { margin-block-start: 2.2em; font-size: var(--step-1); }
+  .prose > h3 { margin-block-start: 1.8em; font-size: var(--step-0); }
+  .prose > h2 + *, .prose > h3 + * { margin-block-start: 0.55em; }
+  .prose :is(h2, h3, h4) { scroll-margin-block-start: 2rem; }
+
+  .prose ul, .prose ol { padding-inline-start: 1.25em; }
+  .prose li + li { margin-block-start: 0.3em; }
+  .prose li::marker { color: var(--fg-muted); }
+
+  .prose blockquote {
+    font-style: italic;
+    color: var(--fg-muted);
+    padding-inline-start: 1.1rem;
+    border-inline-start: 1px solid var(--accent);
+  }
+
+  .prose :not(pre) > code {
+    background: var(--bg-sunk);
+    border-radius: var(--radius);
+    padding: 0.1em 0.3em;
+    overflow-wrap: break-word;
+  }
+
+  .prose pre {
+    background: var(--bg-sunk);
+    border-radius: var(--radius);
+    padding: 1rem 1.15rem;
+    overflow-x: auto;
+    line-height: 1.55;
+    font-size: 0.8rem;
+    tab-size: 2;
+  }
+  .prose pre code { background: none; padding: 0; font-size: inherit; }
+
+  /* Wide things get a little more room than the text column, on the right. */
+  @media (min-width: 60rem) {
+    .prose > :is(pre, figure, table, .math-display) { margin-inline-end: -3rem; }
+  }
+
+  .prose img, .prose video { border-radius: var(--radius); }
+  .prose img { inline-size: 100%; max-inline-size: max-content; block-size: auto; }
+  .prose figure { margin-block: 2em; }
+  .prose figcaption {
+    font-size: var(--step--1);
+    font-style: italic;
+    color: var(--fg-muted);
+    margin-block-start: 0.6rem;
+  }
+
+  /* Language label from Shiki's data-language, sitting in the top padding
+     so it can never cover a line of code. Pure CSS: /blog stays zero-JS.  */
+  .prose pre[data-language]:not([data-language="plaintext"]) { position: relative; padding-block-start: 1.6rem; }
+  .prose pre[data-language]:not([data-language="plaintext"])::before {
+    content: attr(data-language);
+    position: absolute;
+    inset-block-start: 0.4rem;
+    inset-inline-end: 0.7rem;
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    color: var(--fg-muted);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .prose .contains-task-list { list-style: none; padding-inline-start: 0.2em; }
+  .prose .task-list-item input { margin: 0 0.5em 0 0; vertical-align: -0.1em; accent-color: var(--accent); }
+
+  /* Footnotes. The processor labels the section with an .sr-only heading:
+     announced to screen readers; the short rule does the visual job.    */
+  .prose .footnotes {
+    margin-block-start: 3.5em;
+    font-size: var(--step--1);
+    color: var(--fg-muted);
+  }
+  .prose .footnotes::before {
+    content: "";
+    display: block;
+    inline-size: 3rem;
+    block-size: 1px;
+    background: var(--line);
+    margin-block-end: 1.2em;
+  }
+  .prose .sr-only {
+    position: absolute;
+    inline-size: 1px; block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .prose table {
+    border-collapse: collapse;
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    display: block;
+    overflow-x: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .prose th, .prose td { padding: 0.35rem 1.2rem 0.35rem 0; text-align: start; }
+  .prose th { color: var(--fg-muted); font-weight: 500; border-block-end: 1px solid var(--line); }
+  .prose td { border-block-end: 1px solid var(--line-soft); }
+
+  /* Shiki dual-theme. `defaultColor: false` emits both palettes as inline
+     custom properties on each token; light-dark() picks one, so switching
+     themes needs no JavaScript and no second stylesheet.
+
+     Those inline `style` attributes are the only reason the CSP carries
+     `style-src-attr 'unsafe-inline'` — see scripts/gen-headers.mjs.       */
+  .prose .astro-code,
+  .prose .astro-code span {
+    color: light-dark(var(--shiki-light), var(--shiki-dark));
+    background-color: transparent;
+    font-style: light-dark(var(--shiki-light-font-style), var(--shiki-dark-font-style));
+    font-weight: light-dark(var(--shiki-light-font-weight), var(--shiki-dark-font-weight));
+  }
+  /* Shiki sets its own background inline; the page's sunk tone wins. */
+  .prose .astro-code { background: var(--bg-sunk) !important; }
+
+  /* Heading anchors: revealed on hover or keyboard focus. Zero JS. */
+  .prose .anchor {
+    color: var(--fg-faint);
+    text-decoration: none;
+    margin-inline-start: 0.35em;
+    opacity: 0;
+    font-weight: 400;
+    transition: opacity 160ms var(--ease);
+  }
+  .prose :is(h2, h3, h4):hover .anchor,
+  .prose .anchor:focus-visible { opacity: 1; }
+}
+
+/* ------------------------------------------------------------- utilities */
+@layer utilities {
+  .visually-hidden:not(:focus):not(:active) {
+    position: absolute;
+    inline-size: 1px; block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .muted { color: var(--fg-muted); }
+  .faint { color: var(--fg-muted); }
+  .mono  { font-family: var(--font-mono); font-size: 0.88em; }
+  .sans  { font-family: var(--font-sans); }
+  .nums  { font-variant-numeric: tabular-nums; }
+  .flow-tight { --stack-gap: 0.45rem; }
+  .cluster { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; }
+  .between { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: baseline; justify-content: space-between; }
+  .mbs-0 { margin-block-start: 0; }
+  .mbs-2 { margin-block-start: 1.75rem; }
+  .mbs-3 { margin-block-start: clamp(2.75rem, 6vw, 4rem); }
+  .measure { max-inline-size: var(--measure); }
+  [hidden] { display: none !important; }
+
+  .kv--start { grid-template-columns: max-content 1fr; gap: 0.3rem 1.25rem; }
+  .kv--start dd { text-align: start; }
+
+  .h-inline { font-size: var(--step-0); font-weight: 600; }
+  .normal-weight { font-weight: 400; }
+  .gap-sm { --stack-gap: 1.25rem; }
+}
+
+/* =========================================================================
+   Resume.
+
+   The class names here are short and meaningless on purpose. There is no
+   `.resume-content`, no `.job-title`, no `.company` — nothing a selector-based
+   scraper can anchor to, and nothing that survives the next rename.
+
+   That is a small obstacle, not a security control, and it costs nothing in
+   accessibility: the *elements* are entirely ordinary (h1/h2/h3, ul/li, dl,
+   time), and element semantics are what assistive technology reads. Class
+   names are invisible to it.
+   ========================================================================= */
+@layer components {
+  .rs-doc { max-inline-size: var(--measure); }
+  .rs-doc > * + * { margin-block-start: 1rem; }
+
+  .rs-a > * + * { margin-block-start: 0.35rem; }
+  .rs-n { font-size: var(--step-2); font-weight: 400; line-height: 1.2; }
+  .rs-h { font-size: var(--step-1); }
+  .rs-m { font-family: var(--font-sans); font-size: 0.86rem; color: var(--fg-muted); }
+  .rs-s { color: var(--fg-muted); }
+  .rs-u { font-family: var(--font-sans); font-size: 0.8rem; color: var(--fg-muted); }
+
+  .rs-t {
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--fg-muted);
+    margin-block-start: 2.5rem;
+  }
+
+  .rs-b { margin-block-start: 1.2rem; }
+  .rs-r { font-size: var(--step-0); font-weight: 600; }
+  .rs-p { font-family: var(--font-sans); font-size: 0.84rem; color: var(--fg-muted); margin-block-start: 0.1rem; font-variant-numeric: tabular-nums; }
+  .rs-l { margin-block-start: 0.45rem; padding-inline-start: 1.1rem; }
+  .rs-l li + li { margin-block-start: 0.25rem; }
+  .rs-l li::marker { color: var(--fg-muted); }
+  .rs-k { font-family: var(--font-sans); font-size: 0.8rem; color: var(--fg-muted); margin-block-start: 0.4rem; }
+  .rs-c { color: var(--fg-muted); margin-block-start: 0.2rem; }
+
+  .rs-d { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1.25rem; margin-block-start: 0.6rem; }
+  .rs-d dt { font-family: var(--font-sans); font-size: 0.86rem; color: var(--fg-muted); padding-block-start: 0.15em; }
+  .rs-d dd { margin: 0; }
+
+  .rs-g { list-style: none; padding: 0; margin-block-start: 0.6rem; }
+  .rs-g li + li { margin-block-start: 0.4rem; }
+
+  /* Sections fade in as they arrive rather than popping. */
+  .rs-doc > * { animation: rs-in 240ms var(--ease) both; }
+  @keyframes rs-in {
+    from { opacity: 0; transform: translateY(3px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  @media print {
+    .masthead, .colophon, .skip-link, .note, .meter, .btn, .rs-why { display: none !important; }
+    .rs-doc > * { animation: none; }
+    .rs-doc { max-inline-size: none; }
+    main > .shell { padding-inline-start: 0 !important; }
+  }
+}

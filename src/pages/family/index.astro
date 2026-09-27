@@ -1,0 +1,105 @@
+---
+/**
+ * Family location.
+ *
+ * Authenticated at the edge before this markup is served. The page itself
+ * contains no location data and no keys — everything is fetched as ciphertext
+ * and decrypted in the browser by src/client/vault/.
+ *
+ * The honest limits of a web client are stated on the page rather than buried,
+ * because a family relying on this deserves to know when it will and will not
+ * report.
+ */
+import Base from '../../layouts/Base.astro';
+---
+
+<Base
+  title="Family"
+  description="End-to-end encrypted location sharing."
+  noindex
+  wide
+  navHref="/family"
+>
+  <div class="between">
+    <h1>Family</h1>
+    <span class="meta" data-vault-status role="status" aria-live="polite">initialising…</span>
+  </div>
+
+  <section class="mbs-3" data-vault>
+    <div class="cluster" data-vault-controls hidden>
+      <button class="btn btn--primary" type="button" data-vault-share>Share location now</button>
+
+      <label class="meta" for="mode">tracking</label>
+      <select class="btn mono" id="mode" data-vault-mode>
+        <option value="manual" selected>manual</option>
+        <option value="balanced">balanced — every 3 min</option>
+        <option value="precise">precise — every 30 s</option>
+        <option value="off">off</option>
+      </select>
+
+      <button class="btn" type="button" data-vault-sync>Refresh</button>
+    </div>
+
+    <div class="progress mbs-2" data-vault-progress hidden></div>
+
+    <div data-vault-body class="mbs-3">
+      <p class="note">Checking this device's enrolment…</p>
+    </div>
+  </section>
+
+  <section class="mbs-3">
+    <hr />
+    <h2 class="label">What the server can see</h2>
+    <div class="prose">
+      <p class="muted">
+        An opaque family id, an opaque device id, a padded object size rounded to one of seven
+        buckets, an upload timestamp, and your IP address. That is the complete list — there is no
+        code path that produces a coordinate, because the Worker has never held a key that could
+        decrypt one.
+      </p>
+      <p class="muted">
+        The timestamps are a genuine leak and are not dismissed here: a device that goes quiet
+        between 23:00 and 07:00 every night has told an observer something, without any ciphertext
+        being broken. Padding closes the size channel; the timing channel is open.
+      </p>
+      <p class="muted">
+        Removing someone mints a new epoch key, wrapped only to the remaining devices. They lose
+        everything from that moment on. <strong>They keep whatever they already decrypted</strong>,
+        and no server action can change that — see{' '}
+        <a href="/blog/what-zero-knowledge-actually-means">the write-up</a> for why that is a
+        category error rather than a missing feature.
+      </p>
+    </div>
+  </section>
+
+  <section class="mbs-3">
+    <hr />
+    <h2 class="label">Browser limits worth knowing</h2>
+    <div class="prose">
+      <p class="muted">
+        This page cannot report your location in the background on iOS. Safari suspends timers and{' '}
+        <code>watchPosition</code> as soon as the tab is not frontmost, and there is no Background
+        Geolocation API to register with. Android Chrome does better but throttles aggressively and
+        is killed freely under memory pressure.
+      </p>
+      <p class="muted">
+        So the web client honestly offers foreground tracking and an explicit "share now". The
+        encrypted format is platform-neutral by design: a native app — which can register for
+        significant-location-change events — produces identical blobs against this same API,
+        with no server change.
+      </p>
+    </div>
+  </section>
+
+  <noscript>
+    <p class="note note--warn mbs-3">
+      This page needs JavaScript. All decryption happens in your browser; there is no server-side
+      rendering of location data, because the server cannot read any.
+    </p>
+  </noscript>
+</Base>
+
+<script>
+  import { mountVault } from '../../client/vault/ui';
+  mountVault();
+</script>

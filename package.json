@@ -1,0 +1,40 @@
+{
+  "name": "personal-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:site": "astro dev",
+    "dev:api": "wrangler dev",
+    "dev:edge": "node scripts/build.mjs && wrangler dev",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/build.mjs && wrangler dev",
+    "check": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p worker/tsconfig.json",
+    "test": "node --test --experimental-strip-types --import ./test/register.mjs test/*.test.ts",
+    "deploy": "node scripts/build.mjs && wrangler deploy",
+    "budget": "node scripts/check-budget.mjs",
+    "load:resume": "node scripts/load-resume.mjs",
+    "wasm": "node native/build.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply site-db --local",
+    "db:migrate": "wrangler d1 migrations apply site-db --remote",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv worker/env.d.ts"
+  },
+  "devDependencies": {
+    "@astrojs/markdown-satteri": "0.4.1",
+    "@cloudflare/workers-types": "^5.20260922.1",
+    "astro": "^7.3.3",
+    "satteri": "0.10.5",
+    "temml": "^0.13.5",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.136.3"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "esbuild@0.28.1": true,
+    "workerd@1.20260921.1": true
+  }
+}

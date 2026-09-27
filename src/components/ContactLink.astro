@@ -1,0 +1,29 @@
+---
+/**
+ * Contact address.
+ *
+ * Rendered as an ordinary `mailto:` link, on purpose.
+ *
+ * Email obfuscation — reversed text, CSS `direction: rtl`, entity encoding,
+ * assembling the address in JavaScript — was considered and rejected. Every
+ * variant either breaks screen readers (which read the reversed string aloud)
+ * or requires JavaScript on a page whose budget is zero bytes of it. Harvesters
+ * have deobfuscated all of these for twenty years, so the cost is real and the
+ * benefit is not.
+ *
+ * The resume is a different case and is defended differently; see
+ * docs/RESUME-PRIVACY.md.
+ */
+import { site } from '../config/site';
+
+const { email } = site;
+const address = email ? `${email.user}@${email.domain}` : null;
+---
+
+{
+  address && (
+    <p>
+      Email is best: <a href={`mailto:${address}`}>{address}</a>.
+    </p>
+  )
+}

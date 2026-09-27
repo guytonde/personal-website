@@ -1,0 +1,21 @@
+# Local Worker secrets. Copy to `.dev.vars` (git-ignored).
+#
+# In production these are set with `wrangler secret put NAME` and never appear
+# in a file. These values are for `wrangler dev` only.
+#
+# Generate each one independently:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+
+SESSION_SECRET=replace-me-with-32-random-bytes-base64url
+RESUME_TOKEN_SECRET=replace-me-with-32-random-bytes-base64url
+AGENT_ENROLLMENT_SECRET=replace-me-with-32-random-bytes-base64url
+
+# Only read when TURNSTILE_ENABLED is "true" in wrangler.jsonc.
+# TURNSTILE_SECRET_KEY=
+
+# Local overrides for the vars in wrangler.jsonc. WebAuthn needs RP_ID to be
+# the registrable domain with no scheme or port; localhost is a secure context
+# so passkeys work there.
+SITE_URL=http://localhost:8788
+RP_ID=localhost
+ENVIRONMENT=development

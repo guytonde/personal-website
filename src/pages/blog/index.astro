@@ -1,0 +1,50 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostRow from '../../components/PostRow.astro';
+import { getPosts, getTags, groupByYear } from '../../lib/content';
+
+const posts = await getPosts();
+const tags = await getTags();
+const years = groupByYear(posts);
+---
+
+<Base title="Writing" description="Notes on systems, performance, security and homelab infrastructure.">
+  <header class="page-head">
+    <h1>Writing</h1>
+    <p class="lede">
+      Mostly about making software smaller and harder to break, with the occasional detour
+      into whatever the homelab is doing.
+    </p>
+  </header>
+
+  {
+    years.map((group) => (
+      <section class="section">
+        <h2 class="year aside">{group.year}</h2>
+        <ul class="dated">
+          {group.posts.map((post) => <li><PostRow post={post} /></li>)}
+        </ul>
+      </section>
+    ))
+  }
+
+  <footer class="section meta measure">
+    {
+      tags.length > 0 && (
+        <nav aria-label="Topics">
+          By topic:{' '}
+          <ul class="tags">
+            {tags.map((t) => (
+              <li>
+                <a class="tag" href={`/blog/tags/${t.tag}`}>{t.tag}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+    <p class="mbs-2">
+      There’s an <a href="/feed.xml">Atom feed</a> if you’d like new posts to come to you.
+    </p>
+  </footer>
+</Base>

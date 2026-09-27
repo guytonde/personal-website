@@ -1,0 +1,89 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Base from '../../layouts/Base.astro';
+import DemoPanel from '../../components/DemoPanel.astro';
+import { projects, type Project } from '../../config/projects';
+import { demoById } from '../../config/demos';
+
+export const getStaticPaths = (() =>
+  projects.map((project) => ({
+    params: { slug: project.slug },
+    props: { project },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+const demo = project.demo ? demoById(project.demo) : undefined;
+---
+
+<Base title={project.name} description={project.summary} navHref="/projects">
+  <header class="page-head">
+    <a class="back" href="/projects">← Projects</a>
+    <p class="meta aside">
+      {project.year}<br />
+      <em>{project.status}</em>
+    </p>
+    <h1>{project.name}</h1>
+    <p class="lede">{project.summary}</p>
+    <p class="meta mbs-2">
+      Made with {project.tech.join(', ')}.
+      {project.source && <> <a href={project.source} rel="noopener">Source</a>.</>}
+      {project.live && <> <a href={project.live} rel="noopener">See it live</a>.</>}
+    </p>
+  </header>
+
+  <div class="prose">
+    {project.details.map((paragraph) => <p>{paragraph}</p>)}
+  </div>
+
+  {
+    project.facts && (
+      <section class="section">
+        <h2 class="label aside">Details</h2>
+        <dl class="kv kv--start">
+          {Object.entries(project.facts).map(([key, value]) => (
+            <>
+              <dt>{key}</dt>
+              <dd>{value}</dd>
+            </>
+          ))}
+        </dl>
+      </section>
+    )
+  }
+
+  {
+    project.images && project.images.length > 0 && (
+      <section class="mbs-3">
+        {project.images.map((image) => (
+          <figure>
+            <img
+              src={image.src}
+              alt={image.alt}
+              width={image.width}
+              height={image.height}
+              loading="lazy"
+              decoding="async"
+            />
+            {image.caption && <figcaption>{image.caption}</figcaption>}
+          </figure>
+        ))}
+      </section>
+    )
+  }
+
+  {
+    demo && (
+      <section class="section">
+        <h2 class="label aside">Try it</h2>
+        <DemoPanel demo={demo} />
+        <p class="meta mbs-2">
+          <a href="/projects/demos">The other demos</a>
+        </p>
+      </section>
+    )
+  }
+</Base>

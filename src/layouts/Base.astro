@@ -1,0 +1,158 @@
+---
+/**
+ * The only page shell.
+ *
+ * Budget-relevant facts about what this emits:
+ *   - one <link rel=stylesheet>, shared and immutable-cached across every page
+ *   - one inline <script>, ~450 bytes, whose SHA-256 is pinned in the CSP
+ *   - no framework runtime, no hydration, no client router
+ *
+ * Adding a second script tag here would break scripts/check-budget.mjs, which
+ * is deliberate.
+ */
+import '../styles/app.css';
+import { site } from '../config/site';
+import ThemeToggle from '../components/ThemeToggle.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Rendered instead of "<title> — <site name>" when you need full control. */
+  fullTitle?: string;
+  ogType?: 'website' | 'article';
+  /** Absolute or root-relative path to a social image. */
+  image?: string;
+  noindex?: boolean;
+  /** Widen the content column (dashboards, project grids). */
+  wide?: boolean;
+  publishedAt?: Date;
+  updatedAt?: Date;
+  /** Suppress the masthead nav highlight, e.g. on private routes. */
+  navHref?: string;
+  bodyClass?: string;
+}
+
+const {
+  title,
+  description = site.tagline,
+  fullTitle,
+  ogType = 'website',
+  image,
+  noindex = false,
+  wide = false,
+  publishedAt,
+  updatedAt,
+  navHref,
+  bodyClass,
+} = Astro.props;
+
+const canonical = new URL(Astro.url.pathname.replace(/\/$/, '') || '/', site.url).href;
+const currentPath = navHref ?? (Astro.url.pathname.replace(/\/$/, '') || '/');
+const documentTitle = fullTitle ?? `${title} — ${site.name}`;
+const shellClass = wide ? 'shell shell--wide' : 'shell';
+const imageUrl = image ? new URL(image, site.url).href : null;
+const built = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/**
+ * Theme bootstrap. Runs before first paint so an overridden theme never
+ * flashes. Also binds the toggle via delegation, which costs nothing extra
+ * and avoids a second script.
+ */
+const themeScript = `(()=>{var d=document.documentElement;try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')d.dataset.theme=t}catch(e){}
+document.addEventListener('change',function(e){var el=e.target;if(!el||el.name!=='theme')return;var v=el.value;try{v==='system'?localStorage.removeItem('theme'):localStorage.setItem('theme',v)}catch(_){}
+if(v==='system'){delete d.dataset.theme}else{d.dataset.theme=v}});
+document.addEventListener('DOMContentLoaded',function(){var v=d.dataset.theme||'system';var r=document.querySelector('input[name=theme][value='+v+']');if(r)r.checked=!0})})()`;
+---
+
+<!doctype html>
+<html lang={site.locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{documentTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+
+    <script is:inline set:html={themeScript} />
+
+    {
+      noindex && (
+        <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+      )
+    }
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content={site.locale} />
+    {imageUrl && <meta property="og:image" content={imageUrl} />}
+    <meta name="twitter:card" content={imageUrl ? 'summary_large_image' : 'summary'} />
+    {publishedAt && <meta property="article:published_time" content={publishedAt.toISOString()} />}
+    {updatedAt && <meta property="article:modified_time" content={updatedAt.toISOString()} />}
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/atom+xml" title={site.feed.title} href="/feed.xml" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+
+    <slot name="head" />
+  </head>
+
+  <body class={bodyClass}>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="masthead">
+      <div class={`${shellClass} masthead__inner`}>
+        <a class="masthead__brand" href="/" aria-current={currentPath === '/' ? 'page' : undefined}>{site.name}</a>
+        <nav aria-label="Primary">
+          <ul>
+            {
+              site.nav.map((item) => (
+                <li>
+                  <a
+                    href={item.href}
+                    aria-current={
+                      item.href === currentPath || currentPath.startsWith(item.href + '/')
+                        ? 'page'
+                        : undefined
+                    }
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div class={shellClass}>
+        <slot />
+      </div>
+    </main>
+
+    <footer class="colophon">
+      <div class={`${shellClass} colophon__inner`}>
+        <ul>
+          {
+            site.social
+              .filter((s) => s.primary !== false)
+              .map((s) => (
+                <li>
+                  <a href={s.href} rel="me noopener">
+                    {s.label}
+                  </a>
+                </li>
+              ))
+          }
+          <li><a href="/feed.xml">Atom</a></li>
+        </ul>
+        <ThemeToggle />
+        <span class="colophon__meta">{site.location} · updated {built}</span>
+      </div>
+    </footer>
+  </body>
+</html>
